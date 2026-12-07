@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bridges Dashboard</title>
+<style>
+:root{--s:1;--ink:#1c2433;--gray:#555;--blue:#1b5ea8;--purple:#c77de8;--bar:#dae3f3;--bar-on:#b9c9ea;--full:#323d4f;--full-on:#222b38;--shadow:rgba(0,0,0,.3);color-scheme:light}
+*,::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Tahoma,Verdana,sans-serif}
+body{min-height:100vh;display:grid;place-items:center}
+
+/* fixed 1280 x 720 canvas, centred; it only shrinks (never grows) to fit smaller screens */
+#wrap{width:calc(1280px * var(--s));height:calc(720px * var(--s))}
+.app{position:relative;width:1280px;height:720px;transform:scale(var(--s));transform-origin:0 0;background:#fff;overflow:hidden}
+.abs{position:absolute}
+
+/* lines */
+.rline{left:91px;top:36px;width:1px;height:669px;background:#d6d6d6}
+.vdiv{left:755px;top:155px;width:1px;height:361px;background:#d6d6d6}
+.axisline{left:40px;top:502px;width:1184px;height:1px;background:#d0d0d0}
+.hl{left:47px;top:609px;width:713px;height:1px;background:#cfcfcf}
+
+/* left rail */
+.ham{left:40px;top:68px;width:32px;height:26px;border:0;background:none;padding:0;cursor:pointer;color:#2f5fbf}
+.ham svg{width:32px;height:26px;stroke:currentColor;stroke-width:1;fill:none}
+.rb{left:38px;width:38px;height:38px;border-radius:50%;border:1px solid #d6dbe3;background:#fff;box-shadow:0 3px 7px var(--shadow);cursor:pointer;display:grid;place-items:center;color:#7b8798;padding:0}
+.rb[aria-current="true"]{background:#000;color:#fff;border-color:#000}
+.rb svg{width:24px;height:24px}
+.rb:focus-visible,.pill:focus-visible,.bar-col:focus-visible,.home:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
+
+/* Excel / Google Sheet link status */
+.tools{right:56px;top:6px;display:flex;gap:8px;align-items:center}
+.tbtn{font:inherit;font-size:10px;color:var(--ink);background:#fff;border:1px solid #d6dbe3;border-radius:6px;padding:3px 8px;cursor:pointer}
+.live{font-size:10px;color:#6b7385}.live.on{color:#2e9e5b}
+
+/* tabs */
+.pills{left:124px;top:62px;display:flex;gap:33.4px}
+.pill{width:106px;height:37px;border:0;border-radius:6px;background:#fff;color:#000;font:inherit;font-size:11px;padding:0;white-space:nowrap;cursor:pointer;box-shadow:2px 3px 5px var(--shadow)}
+.pill[aria-pressed="true"]{background:var(--purple);color:#fff}
+
+/* bars */
+.row{left:var(--L);width:var(--Wd);display:grid;justify-items:center}
+#bars{top:270px;height:219px;align-items:end}
+.bar-col{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;align-self:end;width:var(--w,23px)}
+.bar{width:100%;border-radius:3px;background:var(--bar);transition:height .45s ease,background .2s}
+.bar-col:hover .bar,.bar-col.on .bar{background:var(--bar-on)}
+.bar-col.full .bar{background:var(--full)}
+.bar-col.full:hover .bar,.bar-col.full.on .bar{background:var(--full-on)}
+.tv{font-size:10px;color:#111;margin-bottom:4px;white-space:nowrap}
+#labels{top:511px}
+#labels span{font-size:10px;line-height:1.35;text-align:center;color:#111;white-space:nowrap}
+#labels span.nm{font-size:11px}
+#labels span.on{font-weight:700}
+#rd{top:557px;height:46px;align-items:end}
+#ra{top:616px}
+#re{top:662px}
+#rd span,#ra span,#re span{font-size:10px;white-space:nowrap}
+#rd span{color:var(--gray)}#ra span{color:var(--blue)}#re span{color:var(--purple)}
+.dense #labels span,.dense #rd span,.dense #ra span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.dense #rd span.nd,.dense #ra span.nd{writing-mode:horizontal-tb;transform:none}
+#labels span{align-self:start}#ra span{align-self:start}#rd span{align-self:end}
+.rl{right:1192px;font-size:9.5px;line-height:12px;white-space:nowrap;text-align:right}
+#l1{top:592px;color:var(--gray)}#l2{top:614px;color:var(--blue)}#l3{top:662px;color:var(--purple)}
+
+/* line chart card */
+.card{left:776px;top:224px;width:432px;height:266px;border-radius:50px;background:#fff;box-shadow:3px 5px 8px var(--shadow)}
+.card svg{width:100%;height:100%;display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #d6dbe3;font-size:11px;padding:2px 7px;opacity:0;transition:opacity .1s;white-space:nowrap}
+
+.home{left:1189px;top:639px;width:32px;height:32px;border:0;border-radius:8px;background:linear-gradient(#3b8be8,#1d62c4);cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px var(--shadow)}
+.home svg{width:20px;height:20px;fill:#fff}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<div id="wrap"><div class="app" id="stage">
+  <div class="abs rline"></div><div class="abs vdiv"></div><div class="abs axisline"></div><div class="abs hl"></div>
+  <button class="abs ham" aria-label="Menu"><svg viewBox="0 0 32 26"><path d="M0 5h32M0 13h32M0 21h32"/></svg></button>
+  <button class="abs rb" style="top:274px" aria-current="true" aria-label="Bridges" title="Bridges"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 25h24M10 8v17M22 8v17M10 8L4 25M10 8L7 25M10 8L13 25M10 8L16 25M22 8L28 25M22 8L25 25M22 8L19 25M22 8L16 25"/></svg></button>
+  <button class="abs rb" style="top:332px" aria-label="Bridge status" title="Bridge status"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 23h26M8 23V10M24 23V10M8 10L16 20M24 10L16 20M8 10L3 21M24 10L29 21"/><path d="M16 22l-3.2-3.2a1.9 1.9 0 0 1 3.2-2 1.9 1.9 0 0 1 3.2 2z" fill="currentColor" stroke-width="1"/></svg></button>
+  <button class="abs rb" style="top:388px" aria-label="More" title="More"></button>
+
+  <div class="abs tools">
+    <span id="live" class="live">● Excel / Sheet not linked</span>
+    <button class="tbtn" id="conn">Link Excel (live)</button>
+    <label class="tbtn">Load once<input type="file" id="once" accept=".xlsx,.xlsm,.xls" hidden></label>
+  </div>
+  <div class="abs pills" id="pills" role="group" aria-label="Pages"></div>
+
+  <div class="abs row" id="bars"></div>
+  <div class="abs row" id="labels"></div>
+  <div class="abs rl" id="l1">Plan Finish :</div>
+  <div class="abs row" id="rd"></div>
+  <div class="abs rl" id="l2">Actual Finish :</div>
+  <div class="abs row" id="ra"></div>
+  <div class="abs rl" id="l3">% Time Elapsed :</div>
+  <div class="abs row" id="re"></div>
+
+  <div class="abs card" id="card"><svg id="chart" viewBox="0 0 432 266" role="img" aria-label="Line chart of two series by day"></svg><div class="tip" id="tip"></div></div>
+  <button class="abs home" id="home" aria-label="Home (All Bridges)" title="All Bridges"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg></button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ============================================================
+   GOOGLE SHEET LIVE LINK
+   ------------------------------------------------------------
+   1. Create a Google Sheet and paste your data (see instructions below).
+   2. Share the sheet → "Anyone with the link" → Viewer.
+   3. Copy the Sheet ID from the browser URL
+      (the long string between /d/ and /edit).
+   4. Paste that ID into GOOGLE_SHEET_ID below.
+   5. Save this HTML and open it. The dashboard will poll the
+      sheet every 5 seconds and update automatically.
+   ============================================================ */
+const GOOGLE_SHEET_ID = "1BX-m51ccl-AG0UJdlooMowyUniYn2VujR73po7yMQ5g";   // ← PASTE YOUR GOOGLE SHEET ID HERE
+
+// Built automatically from the ID above (do not change)
+const SOURCE_URL = GOOGLE_SHEET_ID
+  ? `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/export?format=xlsx`
+  : "";
+
+// Fallback static data (used only when no Google Sheet / Excel is linked)
+const RAW0 = [
+  ["All Bridges", "LCCH Section I", 0.53],
+  ["All Bridges", "LCCH Section II", 0.22],
+  ["All Bridges", "LCCH Section III", 0],
+  ["All Bridges", "Dangote Bridge", 0.2175],
+  ["All Bridges", "SBSH Section I", 0],
+  ["All Bridges", "SBSH Section II", 0],
+  ["All Bridges", "SBSH Section III", 0],
+  ["LCCH Section I", "Ch. 2+300", 0.7573],
+  ["LCCH Section I", "Ch. 4+600", 0.9164],
+  ["LCCH Section I", "Ch. 6+800", 0.8771],
+  ["LCCH Section I", "Ch. 9+400", 1],
+  ["LCCH Section I", "Ch. 10+800", 1],
+  ["LCCH Section I", "Ch. 13+100", 0.7064],
+  ["LCCH Section I", "Ch. 18+050", 0.0029],
+  ["LCCH Section I", "Ch. 24+500", 0.5874],
+  ["LCCH Section I", "Ch. 29+100", 0],
+  ["LCCH Section I", "Ch. 47+600", 0.7618],
+  ["LCCH Section I", "Pd. 3+350", 0.0029],
+  ["LCCH Section I", "Pd. 5+800", 0.4718],
+  ["LCCH Section I", "Pd. 7+100", 0.504],
+  ["LCCH Section I", "Pd. 9+100", 0.504],
+  ["LCCH Section I", "Pd. 16+100", 0.388],
+  ["LCCH Section I", "Pd. 24+250", 0.0029],
+  ["LCCH Section II", "Ch. 54+000", 0.4271],
+  ["LCCH Section II", "Ch. 60+000", 0.3597],
+  ["LCCH Section II", "Ch. 62+700", 0.0029],
+  ["LCCH Section II", "Ch. 63+200", 0.1638],
+  ["LCCH Section II", "Ch. 67+400", 0.0029],
+  ["LCCH Section II", "Ch. 70+200", 0.4552],
+  ["LCCH Section II", "Ch. 75+300", 0.1316],
+  ["LCCH Section II", "Ch. 87+450", 0.4366],
+  ["LCCH Section II", "Ch. 101+600", 0.0029],
+  ["LCCH Section III", "Ch. 1+340", 0.0029],
+  ["LCCH Section III", "Ch. 3+430", 0.0029],
+  ["LCCH Section III", "Ch. 10+120", 0.0029],
+  ["LCCH Section III", "Ch. 15+140", 0.0029],
+  ["LCCH Section III", "Ch. 16+100", 0.0029],
+  ["LCCH Section III", "Ch. 22+100", 0.0029],
+  ["LCCH Section III", "Ch. 24+520", 0.0029],
+  ["LCCH Section III", "Ch. 25+820", 0.0029],
+  ["LCCH Section III", "Ch. 30+360", 0.0029],
+  ["LCCH Section III", "Ch. 31+840", 0.0029],
+  ["LCCH Section III", "Ch. 41+600", 0.0029],
+  ["LCCH Section III", "Ch. 53+240", 0.0029],
+  ["LCCH Section III", "Ch. 57+280", 0.0029],
+  ["LCCH Section III", "Ch. 61+180", 0.0029],
+  ["LCCH Section III", "Ch. 62+400", 0.0029],
+  ["LCCH Section III", "Ch. 64+120", 0.0029],
+  ["LCCH Section III", "Ch. 65+780", 0.0029],
+  ["Dangote Bridge", "Bridge 02", 0.87],
+  ["Dangote Bridge", "Bridge 03", 0],
+  ["Dangote Bridge", "Bridge 04", 0],
+  ["Dangote Bridge", "Flyover", 0],
+  ["SBSH Section I", "Ch. 0+000", 0],
+  ["SBSH Section I", "Ch. 6+300", 0],
+  ["SBSH Section I", "Ch. 91+360", 0],
+  ["SBSH Section I", "Ch. 59+700", 0],
+  ["SBSH Section I", "Ch. 87+900", 0],
+  ["SBSH Section I", "Ch. 108+950", 0],
+  ["SBSH Section II", "Ch. 121+368", 0],
+  ["SBSH Section II", "Ch. 202+575", 0],
+  ["SBSH Section II", "Ch. 260+300", 0],
+  ["SBSH Section II", "Ch. 279+425", 0],
+  ["SBSH Section II", "Ch. 297+400", 0],
+  ["SBSH Section II", "Ch. 299+400", 0],
+  ["SBSH Section II", "Ch. 324+325", 0],
+  ["SBSH Section II", "Ch. 329+725", 0],
+  ["SBSH Section II", "Ch. 344+000", 0],
+  ["SBSH Section II", "Ch. 352+075", 0],
+  ["SBSH Section II", "Ch. 359+550", 0],
+  ["SBSH Section II", "Ch. 367+125", 0],
+  ["SBSH Section II", "Ch. 392+700", 0],
+  ["SBSH Section II", "Ch. 201+550", 0],
+  ["SBSH Section II", "Ch. 122+400", 0],
+  ["SBSH Section II", "Ch. 137+180", 0],
+  ["SBSH Section II", "Ch. 156+210", 0],
+  ["SBSH Section II", "Ch. 186+075", 0],
+  ["SBSH Section II", "Ch. 197+870", 0],
+  ["SBSH Section II", "Ch. 210+800", 0],
+  ["SBSH Section II", "Ch. 231+300", 0],
+  ["SBSH Section II", "Ch. 244+900", 0],
+  ["SBSH Section II", "Ch. 298+300", 0],
+  ["SBSH Section II", "Ch. 307+400", 0],
+  ["SBSH Section II", "Ch. 373+850", 0],
+  ["SBSH Section III", "Ch. 126+630", 0],
+  ["SBSH Section III", "Ch. 131+329", 0],
+  ["SBSH Section III", "Ch. 143+005", 0],
+  ["SBSH Section III", "Ch. 153+915", 0],
+  ["SBSH Section III", "Ch. 156+900", 0],
+  ["SBSH Section III", "Ch. 161+700", 0],
+  ["SBSH Section III", "Ch. 110+575", 0]
+];
+const RAW = [["Head","Bridges","Work %","Plan Start","Plan Finish","Actual Start","Actual Finish"]].concat(
+  RAW0.map(r => [r[0], r[1], r[2], null, null, null, null])
+);
+
+const xs = [1,9,10,11,12,29,30];
+const series = {"All Bridges":{a:[8,4,5,5,5,5,7], b:[10,2,4,6,4,4,6]}};
+const $ = id => document.getElementById(id);
+const clean = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+const pct = p => Math.round(p * 100) + "%";
+let DATA = {}, order = [], current = "All Bridges", selCh = null, sig = "";
+
+/* ---- Read any sheet that has columns:
+   A: Head / page
+   B: Bridges / item name
+   C: Work %
+   D: Plan Start
+   E: Plan Finish
+   F: Actual Start
+   G: Actual Finish
+   (extra columns are ignored) ---- */
+function ingest(rows){
+  DATA = {}; order = [];
+  const hd = (rows[0] || []).map(x => clean(x).toLowerCase());
+  const ix = (keys, fallback) => {
+    for (const k of keys) {
+      const i = hd.findIndex(x => x.startsWith(k));
+      if (i >= 0) return i;
+    }
+    return fallback;
+  };
+  const C = {
+    w:  ix(["work"], 2),
+    ps: ix(["plan start"], 3),
+    pf: ix(["plan finish"], 4),
+    af: ix(["actual finish"], 6)
+  };
+  rows.slice(1).forEach(r => {
+    const h = clean(r[0]), n = clean(r[1]);
+    if (!h || !n) return;
+    let p = parseFloat(r[C.w]);
+    p = isNaN(p) ? 0 : (p > 1.0001 ? p / 100 : p);
+    if (!DATA[h]) { DATA[h] = []; order.push(h); }
+    DATA[h].push({
+      n,
+      p,
+      ps: toDate(r[C.ps]),
+      pf: toDate(r[C.pf]),
+      af: toDate(r[C.af])
+    });
+  });
+  if (!DATA["All Bridges"]) {
+    DATA["All Bridges"] = order.map(h => ({n:h, p:0}));
+    order.unshift("All Bridges");
+  }
+}
+
+function toDate(v){
+  if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+  if (typeof v === "number") {               // Excel serial date
+    const d = new Date(Math.round((v - 25569) * 86400 * 1000));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v)) return new Date(v);
+  return null;
+}
+
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fd = d => d ? String(d.getDate()).padStart(2,"0") + "-" + MON[d.getMonth()] + " " + String(d.getFullYear()).slice(2) : "—";
+
+function elapsed(it){
+  if (!it.ps || !it.pf || it.pf <= it.ps) return "—";
+  return Math.round(Math.min(1, Math.max(0, (Date.now() - it.ps) / (it.pf - it.ps))) * 100) + "%";
+}
+
+/* ---- Tabs ---- */
+const pillsEl = $("pills");
+function buildPills(){
+  pillsEl.innerHTML = "";
+  order.forEach(name => {
+    const b = document.createElement("button");
+    b.className = "pill";
+    b.textContent = name.replace(/^(Dangote Bridge)$/i, "$1s");
+    b.dataset.name = name;
+    b.addEventListener("click", () => select(name));
+    pillsEl.appendChild(b);
+  });
+}
+
+/* ---- Bars + labels + dates ---- */
+const ROWS = ["bars","labels","rd","ra","re"].map($);
+const AREA = {4:688, 6:629, 7:609};
+function renderCols(){
+  ROWS.forEach(e => e.innerHTML = "");
+  const items = DATA[current] || [], all = current === "All Bridges", n = Math.max(items.length, 1);
+  const Wd = AREA[n] || 650, L = 424 - Wd / 2, w = Math.min(23, Wd / n * 0.58);
+  ROWS.forEach(e => {
+    e.style.setProperty("--L", L + "px");
+    e.style.setProperty("--Wd", Wd + "px");
+    e.style.gridTemplateColumns = "repeat(" + n + ",1fr)";
+  });
+  $("bars").style.setProperty("--w", w + "px");
+  $("stage").classList.toggle("dense", items.length > 9);
+
+  items.forEach(it => {
+    const col = document.createElement("button");
+    col.className = "bar-col" + (it.p >= 0.9995 ? " full" : "") + (it.n === selCh ? " on" : "");
+    col.dataset.name = it.n;
+    col.setAttribute("aria-label", it.n + ": " + pct(it.p));
+    col.innerHTML = '<span class="tv">' + pct(it.p) + '</span><div class="bar" style="height:3px"></div>';
+    col.addEventListener("click", () => all ? select(it.n) : pick(it.n));
+    $("bars").appendChild(col);
+
+    const l = document.createElement("span");
+    l.dataset.name = it.n;
+    if (!/\d\+\d/.test(it.n) && !all) l.className = "nm";
+    l.innerHTML = all
+      ? it.n.replace(/ Bridges?$/i, "").replace(/ (Section)/, "<br>$1")
+      : it.n.replace(/^Ch\.\s*/i, "").replace(/^Pd\.\s*/i, "P ");
+    if (it.n === selCh) l.classList.add("on");
+    $("labels").appendChild(l);
+
+    [["rd", fd(it.pf)], ["ra", fd(it.af)], ["re", elapsed(it)]].forEach(([id, t]) => {
+      const s = document.createElement("span");
+      s.textContent = t;
+      if (t === "—") s.className = "nd";
+      $(id).appendChild(s);
+    });
+  });
+  requestAnimationFrame(() => {
+    $("bars").querySelectorAll(".bar").forEach((b, i) => {
+      b.style.height = Math.max(3, Math.round(items[i].p * 183)) + "px";
+    });
+  });
+}
+
+function pick(name){
+  selCh = selCh === name ? null : name;
+  document.querySelectorAll(".bar-col, #labels span").forEach(e =>
+    e.classList.toggle("on", e.dataset.name === selCh)
+  );
+}
+
+/* ---- Line chart ---- */
+const svg = $("chart"), tip = $("tip"), card = $("card");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e);
+  return e;
+}
+function smooth(pts){
+  let d = "M" + pts[0][0] + "," + pts[0][1];
+  for (let i = 0; i < pts.length - 1; i++){
+    const p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || p2, t = 0.18;
+    d += " C" + (p1[0] + (p2[0]-p0[0])*t) + "," + (p1[1] + (p2[1]-p0[1])*t) + " " +
+               (p2[0] - (p3[0]-p1[0])*t) + "," + (p2[1] - (p3[1]-p1[1])*t) + " " + p2[0] + "," + p2[1];
+  }
+  return d;
+}
+function seriesFor(n){
+  if (series[n]) return series[n];
+  let h = 0;
+  for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 97;
+  const f = i => 1 + ((h + i * 7) % 6);
+  return {a: xs.map((_, i) => f(i)), b: xs.map((_, i) => f(i + 3))};
+}
+function drawChart(){
+  svg.innerHTML = "";
+  const data = seriesFor(current), top = Math.max(10, ...data.a, ...data.b);
+  const X0 = 26, X1 = 386, AX = 209, seg = (X1 - X0) / xs.length;
+  const x = i => X0 + (i + 0.5) * seg, y = v => AX - v * 151 / top;
+  el("line", {x1:X0, x2:X1, y1:AX, y2:AX, stroke:"#cfcfcf"});
+  for (let k = 0; k <= xs.length; k++)
+    el("line", {x1:X0 + k * seg, x2:X0 + k * seg, y1:AX, y2:AX + 6, stroke:"#cfcfcf"});
+  xs.forEach((v, i) => {
+    const t = el("text", {x:x(i), y:AX + 25, "text-anchor":"middle", "font-size":13, "font-family":"Cambria,Georgia,serif", fill:"#555"});
+    t.textContent = v;
+  });
+  [["a","#4a7fc1","#2cc4b0","Series A"],["b","#c066f0","#c066f0","Series B"]].forEach(([k, stroke, dot, name]) => {
+    const pts = data[k].map((v, i) => [x(i), y(v)]);
+    el("path", {d:smooth(pts), fill:"none", stroke:stroke, "stroke-width":1});
+    pts.forEach((p, i) => {
+      const c = el("circle", {cx:p[0], cy:p[1], r:5, fill:dot, style:"cursor:pointer"});
+      c.addEventListener("mousemove", e => {
+        const r = card.getBoundingClientRect(), s = r.width / 432;
+        tip.textContent = name + " · day " + xs[i] + ": " + data[k][i];
+        tip.style.left = ((e.clientX - r.left) / s + 12) + "px";
+        tip.style.top  = ((e.clientY - r.top)  / s - 26) + "px";
+        tip.style.opacity = 1;
+      });
+      c.addEventListener("mouseleave", () => tip.style.opacity = 0);
+    });
+  });
+}
+
+/* ---- Selection ---- */
+function select(name){
+  current = name; selCh = null;
+  document.querySelectorAll(".pill").forEach(p => p.setAttribute("aria-pressed", p.dataset.name === name));
+  renderCols(); drawChart();
+}
+$("home").addEventListener("click", () => select("All Bridges"));
+
+/* ---- Live Google Sheet / Excel link ---- */
+const live = $("live");
+let fh = null, pend = null, lastMod = 0, timer = null;
+
+function setLive(t, on){
+  live.textContent = "● " + t;
+  live.classList.toggle("on", !!on);
+}
+
+function apply(buf){
+  try{
+    const wb = XLSX.read(buf, {cellDates:true, cellNF:false, cellText:false});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+    const s = JSON.stringify(rows);
+    if (s === sig) return;          // no change
+    sig = s;
+    ingest(rows);
+    buildPills();
+    const keep = DATA[current] ? current : "All Bridges";
+    const sc = selCh;
+    select(keep);
+    if (sc && DATA[keep] && DATA[keep].some(i => i.n === sc)) pick(sc);
+  }catch(e){
+    console.error(e);
+    setLive("Could not read the file / sheet");
+  }
+}
+
+/* Google Sheet polling (every 5 s) */
+async function pollUrl(){
+  if (!SOURCE_URL) return;
+  try{
+    const r = await fetch(SOURCE_URL + (SOURCE_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache:"no-store"});
+    if (!r.ok) throw new Error(r.status);
+    apply(await r.arrayBuffer());
+    setLive("Live · Google Sheet · " + new Date().toLocaleTimeString(), true);
+  }catch(e){
+    setLive(" ");
+  }
+}
+
+/* Local Excel live link (File System Access API) */
+async function poll(){
+  if (!fh) return;
+  try{
+    const f = await fh.getFile();
+    if (f.lastModified !== lastMod){
+      lastMod = f.lastModified;
+      apply(await f.arrayBuffer());
+      setLive("Live · " + f.name + " · " + new Date().toLocaleTimeString(), true);
+    }
+  }catch(e){
+    setLive("File unavailable – press Link Excel again");
+  }
+}
+async function start(h){
+  fh = h; lastMod = 0;
+  clearInterval(timer);
+  await poll();
+  timer = setInterval(poll, 2000);
+}
+
+const idb = () => new Promise((res, rej) => {
+  const r = indexedDB.open("bridges", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("h");
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+async function saveH(h){ try{ (await idb()).transaction("h","readwrite").objectStore("h").put(h,"file"); }catch(e){} }
+async function loadH(){ try{
+  const d = await idb();
+  return await new Promise(res => {
+    const q = d.transaction("h").objectStore("h").get("file");
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => res(null);
+  });
+}catch(e){ return null; } }
+
+async function connect(){
+  try{
+    if (pend && await pend.requestPermission({mode:"read"}) === "granted"){
+      const h = pend; pend = null;
+      $("conn").textContent = "Link Excel (live)";
+      return start(h);
+    }
+    const [h] = await window.showOpenFilePicker({
+      types:[{description:"Excel", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx",".xlsm"]}}]
+    });
+    await saveH(h);
+    await start(h);
+  }catch(e){
+    if (e.name !== "AbortError") setLive("Open the file in Chrome/Edge to link Excel");
+  }
+}
+async function resume(){
+  const h = await loadH();
+  if (!h) return;
+  try{
+    if (await h.queryPermission({mode:"read"}) === "granted") start(h);
+    else {
+      pend = h;
+      $("conn").textContent = "Reconnect " + h.name;
+      setLive("Click Reconnect to resume live updates");
+    }
+  }catch(e){}
+}
+
+$("conn").addEventListener("click", connect);
+if (!window.showOpenFilePicker) $("conn").style.display = "none";
+else resume();
+
+$("once").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (f) f.arrayBuffer().then(b => {
+    apply(b);
+    setLive("Loaded " + f.name + " (not live)", false);
+  });
+});
+
+/* Start Google Sheet polling if an ID is provided */
+if (SOURCE_URL){
+  pollUrl();
+  setInterval(pollUrl, 5000);
+}
+
+function fit(){
+  document.documentElement.style.setProperty("--s", Math.min(1, innerWidth / 1280, innerHeight / 720));
+}
+fit();
+window.addEventListener("resize", fit);
+
+ingest(RAW);
+buildPills();
+select("All Bridges");
+</script>
+</body>
+</html>
